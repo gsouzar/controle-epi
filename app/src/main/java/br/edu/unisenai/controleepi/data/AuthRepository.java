@@ -18,6 +18,10 @@ public class AuthRepository {
     return auth.createUserWithEmailAndPassword(email, senha);
   }
 
+  public Task<Void> redefinirSenha(String email) {
+    return auth.sendPasswordResetEmail(email);
+  }
+
   public void sair() {
     auth.signOut();
   }

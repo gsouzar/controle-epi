@@ -22,6 +22,20 @@ public abstract class FormularioActivity extends BaseActivity {
 
   protected abstract String colecao();
 
+  protected boolean podeConsultarPendente() {
+    return true;
+  }
+
+  protected void pendenciaSemTarefa() {}
+
+  protected boolean tratarFalha(Exception erro) {
+    return false;
+  }
+
+  protected String mensagemSucesso() {
+    return "Registro salvo.";
+  }
+
   @Override
   protected void criarTela(Bundle b) {
     getLayoutInflater().inflate(layoutFormulario(), corpo, true);
@@ -42,7 +56,10 @@ public abstract class FormularioActivity extends BaseActivity {
 
   protected void carregar() {
     if (operacao.gravacao != null) acompanhar();
-    else if (pendente) resolverPendente();
+    else if (pendente) {
+      if (podeConsultarPendente()) resolverPendente();
+      else pendenciaSemTarefa();
+    }
   }
 
   protected void enviar(Task<Void> task) {
@@ -68,8 +85,12 @@ public abstract class FormularioActivity extends BaseActivity {
           observada = null;
           tentando = false;
           if (t.isSuccessful()) {
-            mensagem("Registro salvo.");
+            mensagem(mensagemSucesso());
             finish();
+            return;
+          }
+          if (tratarFalha(t.getException())) {
+            pendente = false;
             return;
           }
           if (falhaDefinitiva(t.getException())) {

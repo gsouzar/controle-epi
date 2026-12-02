@@ -10,7 +10,7 @@ import br.edu.unisenai.controleepi.util.*;
 
 public class LoginActivity extends AppCompatActivity {
   private EditText email, senha;
-  private View entrar, cadastrar, progresso;
+  private View entrar, cadastrar, redefinir, progresso;
   private TextView mensagem, statusLogin;
   private AuthRepository auth;
   private OperacaoViewModel operacao;
@@ -24,6 +24,7 @@ public class LoginActivity extends AppCompatActivity {
     senha = findViewById(R.id.senha);
     entrar = findViewById(R.id.entrar);
     cadastrar = findViewById(R.id.cadastrar);
+    redefinir = findViewById(R.id.esqueciSenha);
     progresso = findViewById(R.id.progresso);
     mensagem = findViewById(R.id.mensagem);
     statusLogin = findViewById(R.id.statusLogin);
@@ -40,6 +41,7 @@ public class LoginActivity extends AppCompatActivity {
     operacao = new androidx.lifecycle.ViewModelProvider(this).get(OperacaoViewModel.class);
     entrar.setOnClickListener(v -> enviar(false));
     cadastrar.setOnClickListener(v -> enviar(true));
+    redefinir.setOnClickListener(v -> redefinirSenha());
   }
 
   @Override
@@ -88,7 +90,29 @@ public class LoginActivity extends AppCompatActivity {
   private void ocupado(boolean b) {
     entrar.setEnabled(!b);
     cadastrar.setEnabled(!b);
+    redefinir.setEnabled(!b);
     progresso.setVisibility(b ? View.VISIBLE : View.GONE);
+  }
+
+  private void redefinirSenha() {
+    String e = email.getText().toString().trim();
+    if (!Validacao.email(e)) {
+      email.setError("Informe o e-mail da conta.");
+      return;
+    }
+    mensagem.setText("");
+    statusLogin.setText("Enviando link de redefinição…");
+    ocupado(true);
+    auth.redefinirSenha(e)
+        .addOnCompleteListener(
+            this,
+            tarefa -> {
+              ocupado(false);
+              mensagem.setText(
+                  tarefa.isSuccessful()
+                      ? "Se o e-mail estiver cadastrado, você receberá um link para definir uma nova senha."
+                      : MensagensErro.traduzir(tarefa.getException()));
+            });
   }
 
   private void abrir() {

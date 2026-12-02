@@ -11,7 +11,7 @@ public final class MensagensErro {
     if (e instanceof FirebaseNetworkException)
       return "Sem conexão. Confira a internet e tente novamente.";
     if (e instanceof FirebaseAuthUserCollisionException)
-      return "Este e-mail já possui uma conta. Use Entrar.";
+      return "Este e-mail já possui uma conta. Use ‘Esqueci minha senha’ para recuperar o acesso; o cadastro de outro colaborador exige outro e-mail.";
     if (e instanceof FirebaseAuthWeakPasswordException)
       return "A senha não atende à política do projeto. Use uma senha mais forte.";
     if (e instanceof FirebaseAuthException)

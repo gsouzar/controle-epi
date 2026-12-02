@@ -13,9 +13,18 @@ service cloud.firestore {
    return uid is string && exists(/databases/$(database)/documents/usuarios/$(uid))
     && get(/databases/$(database)/documents/usuarios/$(uid)).data.perfil == 'colaborador';
   }
+  function contaColaboradorApos(uid) {
+   return uid is string && existsAfter(/databases/$(database)/documents/usuarios/$(uid))
+    && getAfter(/databases/$(database)/documents/usuarios/$(uid)).data.perfil == 'colaborador';
+  }
   match /usuarios/{uid} {
    allow get: if autenticado() && (request.auth.uid == uid || (tecnico() && resource.data.perfil == 'colaborador'));
-   allow list, create, update, delete: if false;
+   allow create: if tecnico() && uid != request.auth.uid
+    && request.resource.data.keys().hasAll(['perfil','email'])
+    && request.resource.data.keys().hasOnly(['perfil','email'])
+    && request.resource.data.perfil == 'colaborador'
+    && texto(request.resource.data.email,254);
+   allow list, update, delete: if false;
   }
   match /epis/{id} {
    allow read: if tecnico();
@@ -29,7 +38,7 @@ service cloud.firestore {
   }
   match /colaboradores/{uid} {
    allow read: if tecnico() || (colaborador() && request.auth.uid == uid);
-   allow create: if tecnico() && contaColaborador(uid)
+   allow create: if tecnico() && contaColaboradorApos(uid)
     && request.resource.data.keys().hasAll(['nome','matricula','setor'])
     && request.resource.data.keys().hasOnly(['nome','matricula','setor'])
     && texto(request.resource.data.nome,120) && texto(request.resource.data.matricula,30)

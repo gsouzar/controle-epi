@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.*;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import br.edu.unisenai.controleepi.data.AuthRepository;
 import br.edu.unisenai.controleepi.util.*;
@@ -39,8 +40,8 @@ public class LoginActivity extends AppCompatActivity {
     }
     auth = new AuthRepository();
     operacao = new androidx.lifecycle.ViewModelProvider(this).get(OperacaoViewModel.class);
-    entrar.setOnClickListener(v -> enviar(false));
-    cadastrar.setOnClickListener(v -> enviar(true));
+    entrar.setOnClickListener(v -> entrar());
+    cadastrar.setOnClickListener(v -> solicitarAcesso());
     redefinir.setOnClickListener(v -> redefinirSenha());
   }
 
@@ -53,7 +54,7 @@ public class LoginActivity extends AppCompatActivity {
     }
   }
 
-  private void enviar(boolean criar) {
+  private void entrar() {
     if (operacao.autenticacao != null && !operacao.autenticacao.isComplete()) return;
     String e = email.getText().toString().trim(), s = senha.getText().toString();
     if (!Validacao.email(e)) {
@@ -65,8 +66,8 @@ public class LoginActivity extends AppCompatActivity {
       return;
     }
     mensagem.setText("");
-    operacao.criandoConta = criar;
-    operacao.autenticacao = criar ? auth.cadastrar(e, s) : auth.entrar(e, s);
+    operacao.criandoConta = false;
+    operacao.autenticacao = auth.entrar(e, s);
     acompanhar();
   }
 
@@ -113,6 +114,16 @@ public class LoginActivity extends AppCompatActivity {
                       ? "Se o e-mail estiver cadastrado, você receberá um link para definir uma nova senha."
                       : MensagensErro.traduzir(tarefa.getException()));
             });
+  }
+
+  private void solicitarAcesso() {
+    new AlertDialog.Builder(this)
+        .setTitle("Solicitar acesso")
+        .setMessage(
+            "Informe seu e-mail ao técnico de segurança. Ele fará o cadastro completo no app e"
+                + " você receberá um link para definir a senha. Não crie uma conta por esta tela.")
+        .setPositiveButton("Entendi", null)
+        .show();
   }
 
   private void abrir() {

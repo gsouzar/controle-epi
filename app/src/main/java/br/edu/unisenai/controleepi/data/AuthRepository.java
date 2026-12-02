@@ -14,10 +14,6 @@ public class AuthRepository {
     return auth.signInWithEmailAndPassword(email, senha);
   }
 
-  public Task<AuthResult> cadastrar(String email, String senha) {
-    return auth.createUserWithEmailAndPassword(email, senha);
-  }
-
   public Task<Void> redefinirSenha(String email) {
     return auth.sendPasswordResetEmail(email);
   }

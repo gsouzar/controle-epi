@@ -58,14 +58,14 @@ Abra a pasta que contém `settings.gradle` no Android Studio. Use o JDK integrad
 5. Confira que E-mail/senha aparece como ativado.
 
 
-### 4. Criar o Firestore e publicar as regras
+### 4. Criar o Firestore e configurar as regras
 
 1. No menu esquerdo, abra Firestore Database e clique em Criar banco de dados.
 2. Use a edição Standard e mantenha o ID do banco como (default). Escolha a localização do banco e selecione Modo de produção. Confirme a criação.
-3. Na pasta ControleEPI do computador, abra firestore.rules no Bloco de Notas. Pressione Ctrl+A e Ctrl+C para copiar o arquivo inteiro.
-4. No console, abra Firestore Database > Regras (Rules).
-5. Clique dentro do editor, pressione Ctrl+A e cole com Ctrl+V.
-6. Clique em Publicar (Publish). Confira que o console aceitou as regras.
+3. No console, abra Firestore Database > Regras (Rules). As regras são gerenciadas no Firebase e não são armazenadas neste repositório.
+4. Mantenha as regras aprovadas pelo grupo e confira que o acesso às entregas depende do perfil e do UID autenticado. Não use modo de teste.
+5. Para o cadastro automático, as regras publicadas precisam permitir que um técnico crie o perfil de colaborador e a ficha na mesma gravação, sem permitir edição de perfis pelo cliente.
+6. Revise as regras no editor e clique em Publicar (Publish).
 
 
 ### 5. Criar o índice composto de entregas
@@ -79,17 +79,14 @@ Abra a pasta que contém `settings.gradle` no Android Studio. Use o JDK integrad
 7. Aguarde o índice ficar ativo. Enquanto ele estiver sendo criado, a ficha e a lista de entregas podem mostrar erro.
 
 
-### 6. Criar contas e provisionar perfis
+### 6. Criar a conta técnica e provisionar o perfil inicial
 
 1. Abra Authentication > Usuários (Users) > Adicionar usuário.
 2. Crie uma conta de técnico com um e-mail e uma senha de teste.
-3. Repita com outro e-mail para a conta de colaborador.
-4. Na tabela de usuários, copie o UID da conta de técnico. O UID é o identificador da conta. Use o valor da coluna UID, sem espaços.
-5. Abra Firestore Database > Dados (Data) > Iniciar coleção. No ID da coleção digite usuarios. Clique em Avançar.
-6. No ID do documento, cole o UID do técnico. Evite ID automático. Adicione o campo perfil, tipo string, valor tecnico. Salve.
-7. Volte a Authentication e copie o UID do colaborador.
-8. Em Firestore Database > Dados > usuarios, clique em Adicionar documento. Cole o UID do colaborador como ID. Adicione o campo perfil, tipo string, valor colaborador. Salve.
-9. Confira que a coleção usuarios tem dois documentos e que cada UID corresponde à conta certa. Guarde o UID do colaborador para o passo 7.
+3. Na tabela de usuários, copie o UID da conta técnica. Use o valor da coluna UID, sem espaços.
+4. Abra Firestore Database > Dados (Data) > Iniciar coleção. No ID da coleção digite `usuarios`.
+5. No ID do documento, cole o UID do técnico. Adicione o campo `perfil`, tipo string, valor `tecnico`. Salve.
+6. Cadastre novos colaboradores pelo aplicativo; não crie suas contas ou perfis manualmente no Console.
 
 
 ### 7. Executar o aplicativo e registrar a primeira entrega
@@ -97,7 +94,7 @@ Abra a pasta que contém `settings.gradle` no Android Studio. Use o JDK integrad
 1. No Android Studio, abra a pasta ControleEPI inteira, que contém settings.gradle. Clique em File > Sync Project with Gradle Files.
 2. Depois da sincronização, selecione a configuração app e um aparelho ou emulador. Clique no botão verde Run para instalar a versão nova.
 3. Entre com o e-mail e a senha do técnico. Deve aparecer o painel do técnico.
-4. Abra Colaboradores e fichas > Adicionar. Cole o UID do colaborador. Preencha nome, matrícula e setor. Salve.
+4. Abra Colaboradores e fichas > Adicionar. Informe e-mail, nome, matrícula e setor. Toque em **Cadastrar e enviar link**. O aplicativo cria a conta de Authentication, grava o perfil e a ficha no Firestore e envia um link para definir a senha.
 5. Abra EPIs e certificados > Adicionar. Cadastre um EPI com descrição, número do CA e validade no formato dia/mês/ano. Salve.
 6. No painel, abra Registrar entrega. Escolha o colaborador e o EPI, informe a quantidade e salve.
 7. Entre no app com a conta de colaborador. Abra Minhas entregas e toque em Confirmar recebimento. Se possível, deixe a ficha aberta no aparelho do técnico para ver a confirmação aparecer.
@@ -108,9 +105,7 @@ Abra a pasta que contém `settings.gradle` no Android Studio. Use o JDK integrad
 - Configuração necessária no app: confira se google-services.json está
 na pasta app e execute Run de novo. O APK anterior à configuração
 precisa ser substituído pela nova versão.
-- Aguardando liberação: confira o documento usuarios/UID_DA_CONTA.
-O campo deve se chamar perfil e ter valor tecnico ou colaborador,
-conforme a conta. Em seguida, volte ao app e verifique o acesso.
+- Aguardando liberação para a conta técnica: confira `usuarios/UID_DA_CONTA` com `perfil = tecnico`. Para colaboradores, use **Colaboradores e fichas → Adicionar** no app. Contas antigas já existentes no Authentication não são associadas pelo cadastro automático.
 - Erro ao abrir a ficha ou Minhas entregas: confira se o índice
 entregas está ativo e se as regras foram publicadas no projeto certo.
 
@@ -124,15 +119,14 @@ entregas está ativo e se as regras foram publicadas no projeto certo.
 
 ### Arquivos de configuração
 
-- [firestore.rules](firestore.rules): regras de autorização por perfil e titularidade.
 - [firestore.indexes.json](firestore.indexes.json): índice de `entregas`, com `colaboradorUid` crescente e `data` decrescente.
 - [firebase.json](firebase.json): referências usadas pelo Firebase CLI.
 - `app/google-services.json`: configuração do projeto Firebase real, adicionada apenas no ambiente local e ignorada pelo Git.
 
-Como alternativa ao console, com o Firebase CLI autenticado, publique regras e índices com:
+Com o Firebase CLI autenticado, publique o índice com:
 
 ```shell
-firebase deploy --only firestore:rules,firestore:indexes --project ID_DO_PROJETO
+firebase deploy --only firestore:indexes --project ID_DO_PROJETO
 ```
 
 No Windows, `./gradlew.bat assembleDebug` gera o APK em `app/build/outputs/apk/debug/app-debug.apk`.
